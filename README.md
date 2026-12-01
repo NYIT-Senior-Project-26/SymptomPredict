@@ -26,6 +26,8 @@ Interactive API docs: http://localhost:8000/docs. Run the tests with `pytest`.
 | Method | Path | Uses |
 |---|---|---|
 | POST | `/predict` | ML model + Claude |
+| POST | `/chat/symptoms` | Claude: chat → ML-ready `Symptom` list (+ red-flag check) |
+| POST | `/chat/medications` | Claude: chat → `Medication` list for `Demographic.medications` |
 | GET | `/providers/nearby` | Google Places |
 | GET | `/providers/availability` | Zocdoc (needs partner access) |
 | GET | `/medications/search` | RxNav |

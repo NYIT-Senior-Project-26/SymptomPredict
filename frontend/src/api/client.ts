@@ -24,6 +24,57 @@ export interface PredictionResult {
   disclaimer: string;
 }
 
+// Intake chatbots (POST /chat/symptoms, /chat/medications). The server keeps no
+// chat state: send the whole conversation every turn. A local greeting bubble at
+// the start is fine; the last message must be from the user.
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+/** ML-ready symptom: `name` is a model feature (e.g. "skin_rash"), severity 1-10. */
+export interface Symptom {
+  name: string;
+  severity: number;
+}
+
+export interface RedFlagMatch {
+  rule_id: string;
+  name: string;
+  matched_symptoms: string[];
+  explanation: string;
+}
+
+export interface SymptomChatResponse {
+  reply: string;
+  symptoms: Symptom[];
+  pending_severity: string[];
+  unmatched: string[];
+  red_flags: RedFlagMatch[];
+  /** Show the emergency screen now; don't wait for intake to finish. */
+  emergency: boolean;
+  /** `symptoms` is a complete, valid triage payload. */
+  ready_for_prediction: boolean;
+}
+
+/** Mirrors backend shared/patient.py Medication. */
+export interface Medication {
+  name: string;
+  frequency: string;
+  dosage: number | null;
+  unit: string | null;
+  route: string;
+  prescribed: boolean;
+}
+
+export interface MedicationChatResponse {
+  reply: string;
+  medications: Medication[];
+  incomplete: { name: string; missing: string[] }[];
+  ready_for_prediction: boolean;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
@@ -44,6 +95,12 @@ export const api = {
     request<unknown[]>(
       `/providers/nearby?specialty=${encodeURIComponent(specialty)}&lat=${lat}&lng=${lng}`,
     ),
+
+  symptomChat: (messages: ChatMessage[]) =>
+    request<SymptomChatResponse>('/chat/symptoms', { method: 'POST', body: JSON.stringify({ messages }) }),
+
+  medicationChat: (messages: ChatMessage[]) =>
+    request<MedicationChatResponse>('/chat/medications', { method: 'POST', body: JSON.stringify({ messages }) }),
 
   searchMedication: (name: string) =>
     request<unknown[]>(`/medications/search?name=${encodeURIComponent(name)}`),
