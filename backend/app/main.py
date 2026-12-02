@@ -10,6 +10,9 @@ app = FastAPI(title="SymptomPredict API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
+    # In development, accept the Expo web preview on any localhost port
+    # (Metro moves to 8082+ when 8081 is taken). Native apps don't use CORS.
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?" if settings.app_env == "development" else None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

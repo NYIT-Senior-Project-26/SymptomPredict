@@ -68,4 +68,4 @@ On a physical phone, set `EXPO_PUBLIC_API_URL` to your computer's LAN IP (e.g. `
 | Twilio Video | https://console.twilio.com → API Keys | Account SID + API key SID/secret |
 | Agora (alternative) | https://console.agora.io | App ID + certificate |
 
-All secrets live in `backend/.env`. Never put them in `frontend/.env`: anything prefixed `EXPO_PUBLIC_` is bundled into the app.
+All secrets live in `backend/.env` or a `.env` at the repo root (both are read; `backend/.env` wins if a key is in both). Never put them in `frontend/.env`: anything prefixed `EXPO_PUBLIC_` is bundled into the app.
