@@ -6,7 +6,7 @@ import { overallSeverity, symptomLabel } from '@/chat/format';
 import { useChat } from '@/chat/useChat';
 import { Button } from '@/components/Button';
 import { ChatPanel, ChatTag, ChatView, chatStyles } from '@/components/chat';
-import { useIntake } from '@/state/intake';
+import { useIntake } from '@/intake/state';
 import { colors, fonts } from '@/theme';
 
 const GREETING =
