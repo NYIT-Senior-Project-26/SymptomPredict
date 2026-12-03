@@ -20,8 +20,7 @@
       "expo-router",
       "expo-font",
       "expo-image",
-      "expo-status-bar",
-      "expo-sharing"
+      "expo-status-bar"
     ]
   }
 }

@@ -3,12 +3,18 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# The one .env for the whole project, at the repo root (see .env.example)
-ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+REPO_ROOT = BACKEND_DIR.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
+    # Absolute paths, so it works no matter which folder uvicorn/pytest starts in.
+    # Both are optional; later files win, so backend/.env overrides the root .env.
+    # Real environment variables override both.
+    model_config = SettingsConfigDict(
+        env_file=(REPO_ROOT / ".env", BACKEND_DIR / ".env"),
+        extra="ignore",
+    )
 
     app_env: str = "development"
     cors_origins: str = "http://localhost:8081"

@@ -35,6 +35,8 @@ Interactive API docs: http://localhost:8000/docs. Run the tests with `pytest`.
 | Method | Path | Uses |
 |---|---|---|
 | POST | `/predict` | ML model + Claude |
+| POST | `/chat/symptoms` | Claude: chat → ML-ready `Symptom` list (+ red-flag check) |
+| POST | `/chat/medications` | Claude: chat → `Medication` list for `Demographic.medications` |
 | GET | `/providers/nearby` | Google Places |
 | GET | `/providers/availability` | Zocdoc (needs partner access) |
 | GET | `/medications/search` | RxNav |
@@ -74,4 +76,4 @@ On a physical phone, set `EXPO_PUBLIC_API_URL` in the root `.env` to your comput
 | Twilio Video | https://console.twilio.com → API Keys | Account SID + API key SID/secret |
 | Agora (alternative) | https://console.agora.io | App ID + certificate |
 
-All keys go in the root `.env`. Never give them an `EXPO_PUBLIC_` name: those values are sent to the app.
+All secrets live in `backend/.env` or a `.env` at the repo root (both are read; `backend/.env` wins if a key is in both). Never put them in `frontend/.env`: anything prefixed `EXPO_PUBLIC_` is bundled into the app.
