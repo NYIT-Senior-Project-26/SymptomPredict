@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { api, MedicationChatResponse } from '@/api/client';
-import { medicationLabel, sameMedication } from '@/chat/format';
+import { medicationLabel } from '@/chat/format';
 import { useChat } from '@/chat/useChat';
 import { Button } from '@/components/Button';
 import { ChatPanel, ChatTag, ChatView, chatStyles } from '@/components/chat';
-import { useProfile } from '@/profile/state';
+import { upsertMedications, useProfile } from '@/profile/state';
 
 const GREETING =
   "Hi! Let's put together a list of the medications you take: prescriptions, " +
@@ -26,22 +26,17 @@ export default function MedicationChat() {
   const result = chat.latest;
 
   /**
-   * Replace profile entries for the same drugs and add the rest. Entries the
-   * chat didn't mention are kept. Incomplete ones are saved by name only.
+   * Replace profile entries for the same drugs and add the rest, keeping the
+   * structured dose/frequency. Entries the chat didn't mention are kept.
+   * Incomplete ones are saved by name only.
    */
   function save(r: MedicationChatResponse) {
-    if (r.medications.length === 0 && r.incomplete.length === 0) {
-      // The user confirmed they take nothing
-      update({ medications: [] });
-      setSaved(true);
-      if (router.canGoBack()) router.back();
-      return;
-    }
-    const names = [...r.medications.map((m) => m.name), ...r.incomplete.map((m) => m.name)];
-    const kept = profile.medications.filter((entry) => !names.some((n) => sameMedication(entry, n)));
-    update({
-      medications: [...kept, ...r.medications.map(medicationLabel), ...r.incomplete.map((m) => m.name)],
-    });
+    const incoming = [
+      ...r.medications.map((m) => ({ name: m.name, details: m })),
+      ...r.incomplete.map((m) => ({ name: m.name, details: null })),
+    ];
+    // An empty confirmed list means the user takes nothing
+    update({ medications: incoming.length === 0 ? [] : upsertMedications(profile.medications, incoming) });
     setSaved(true);
     if (router.canGoBack()) router.back();
   }

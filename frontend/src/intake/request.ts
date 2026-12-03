@@ -1,4 +1,5 @@
-import { SymptomInput } from '@/api/client';
+import { PatientProfile, SymptomInput } from '@/api/client';
+import { AllergyCategory } from '@/profile/content';
 import { IntakeAnswers } from './state';
 import { Profile } from '@/profile/state';
 import {
@@ -13,6 +14,29 @@ import {
 } from './content';
 
 const API_SEX = { Female: 'female', Male: 'male', Intersex: 'other' } as const;
+
+// Setup's allergy types → backend AllergyCategory (shared/patient.py)
+const API_ALLERGY: Record<AllergyCategory, PatientProfile['allergies'][number]['category']> = {
+  Drug: 'medication',
+  Food: 'food',
+  Substance: 'other',
+};
+
+/** The profile as the backend's shared models. Age and sex go top-level; insurance is never sent. */
+export function buildPatientProfile(profile: Profile): PatientProfile {
+  return {
+    // Setup labels are the backend values, capitalized ("Not sure" → "not sure")
+    blood_pressure: profile.bloodPressure
+      ? (profile.bloodPressure.toLowerCase() as PatientProfile['blood_pressure'])
+      : undefined,
+    smoking_status: profile.smoking ? (profile.smoking.toLowerCase() as PatientProfile['smoking_status']) : undefined,
+    medications: profile.medications.flatMap((m) => (m.details ? [m.details] : [])),
+    medication_names: profile.medications.filter((m) => !m.details).map((m) => m.name),
+    allergies: profile.allergies.map((a) => ({ allergen: a.name, category: API_ALLERGY[a.category] })),
+    // "Other" on the conditions screen carries no information
+    conditions: profile.conditions.filter((c) => c !== 'Other').map((name) => ({ name })),
+  };
+}
 
 /**
  * Turns the intake answers and profile into a `/predict` request. Details the API
@@ -46,14 +70,6 @@ export function buildPredictInput(answers: IntakeAnswers, profile: Profile): Sym
   }
   if (answers.highRisk) notes.push(`High-risk groups: ${highRiskSummary(answers.highRisk)}`);
 
-  if (profile.allergies.length > 0) {
-    notes.push(`Allergies: ${profile.allergies.map((a) => `${a.name} (${a.category.toLowerCase()})`).join(', ')}`);
-  }
-  if (profile.medications.length > 0) notes.push(`Current medications: ${profile.medications.join(', ')}`);
-  if (profile.conditions.length > 0) notes.push(`Ongoing conditions: ${profile.conditions.join(', ')}`);
-  if (profile.bloodPressure) notes.push(`Blood pressure: ${profile.bloodPressure}`);
-  if (profile.smoking) notes.push(`Smoking: ${profile.smoking}`);
-
   return {
     symptoms,
     follow_up_answers: followUpAnswers,
@@ -61,6 +77,7 @@ export function buildPredictInput(answers: IntakeAnswers, profile: Profile): Sym
     sex: profile.sex ? API_SEX[profile.sex] : undefined,
     duration_days: duration?.days,
     notes: notes.join('\n'),
+    profile: buildPatientProfile(profile),
   };
 }
 

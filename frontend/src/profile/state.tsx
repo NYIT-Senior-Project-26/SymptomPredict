@@ -1,5 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
+import { Medication } from '@/api/client';
+
 import { AllergyCategory, BloodPressure, SmokingStatus, Sex } from './content';
 
 // The profile lives in memory only. It is never written to a database or to the
@@ -10,13 +12,22 @@ export interface Allergy {
   category: AllergyCategory;
 }
 
+/**
+ * A medication in the profile. `details` is filled in when the medication chat
+ * collected dose and frequency; a name typed during setup has `details: null`.
+ */
+export interface ProfileMedication {
+  name: string;
+  details: Medication | null;
+}
+
 export interface Profile {
   age: string;
   sex: Sex | null;
   bloodPressure: BloodPressure | null;
   smoking: SmokingStatus | null;
   allergies: Allergy[];
-  medications: string[];
+  medications: ProfileMedication[];
   conditions: string[];
   insurance: { provider: string; plan: string; selfPay: boolean };
 }
@@ -61,9 +72,16 @@ export function hasHealthDetails(profile: Profile) {
 export function healthDetailsSummary(profile: Profile) {
   return [
     profile.allergies.map((a) => `${a.name} allergy`).join(', '),
-    profile.medications.join(', '),
+    profile.medications.map((m) => m.name).join(', '),
     profile.conditions.join(', '),
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** Adds or replaces medications, matching by name (case-insensitive). */
+export function upsertMedications(current: ProfileMedication[], incoming: ProfileMedication[]) {
+  const key = (m: ProfileMedication) => m.name.trim().toLowerCase();
+  const replaced = new Set(incoming.map(key));
+  return [...current.filter((m) => !replaced.has(key(m))), ...incoming];
 }
