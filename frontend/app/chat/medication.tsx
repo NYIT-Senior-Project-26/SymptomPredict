@@ -7,7 +7,7 @@ import { medicationLabel, sameMedication } from '@/chat/format';
 import { useChat } from '@/chat/useChat';
 import { Button } from '@/components/Button';
 import { ChatPanel, ChatTag, ChatView, chatStyles } from '@/components/chat';
-import { useProfile } from '@/state/profile';
+import { useProfile } from '@/profile/state';
 
 const GREETING =
   "Hi! Let's put together a list of the medications you take: prescriptions, " +
