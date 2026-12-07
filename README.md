@@ -30,6 +30,8 @@ uvicorn app.main:app --reload
 
 Interactive API docs: http://localhost:8000/docs. Run the tests with `pytest`.
 
+The trained ML model (`backend/models/lgbm_model.pkl`) isn't in git. If it's missing, the first `/predict` request trains and saves it (about 5 seconds), and later requests reuse it. To train ahead of time instead (this also prints the cross-validation score): `python -m ml_layer.train_model`.
+
 ### API endpoints (`/api/v1`)
 
 | Method | Path | Uses |

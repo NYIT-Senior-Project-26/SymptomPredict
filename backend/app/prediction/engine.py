@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import anthropic
 from app.prediction import ml_model
@@ -49,7 +50,9 @@ async def predict(data: SymptomInput) -> PredictionResponse:
     """ML model ranks what it recognizes; Claude weighs that ranking against
     everything else the user reported and makes the final call. Red-flag rules
     override Claude's urgency, and an emergency is returned even if Claude fails."""
-    ranking = ml_model.rank(data.symptoms, data.follow_up_answers)
+    # On a worker thread: the first prediction may train the model (a few seconds of
+    # CPU), which would otherwise block every other request on the server
+    ranking = await asyncio.to_thread(ml_model.rank, data.symptoms, data.follow_up_answers)
     red_flags = find_red_flags(data)
 
     try:
