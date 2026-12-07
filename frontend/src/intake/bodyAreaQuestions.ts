@@ -1,7 +1,9 @@
-// Follow-up questions for the area picked on the body map (2.3), asked on 2.4.
-// Each area has 8 questions about where exactly it hurts, what it feels like, and
-// related symptoms, including warning signs. Questions with `when.answer` are only
-// asked after a particular earlier answer, so people usually see fewer than 8.
+// Follow-up questions for each area picked on the body map (2.3), asked below it.
+// Each area has up to 8 questions about where exactly it hurts, what it feels like, and
+// related symptoms, including warning signs. Questions every area would ask (fever,
+// chest pain or breathing, injury) are general questions in content.ts, asked once.
+// Questions with `when.answer` are only asked after a particular earlier answer, so
+// people usually see fewer than 8.
 // Questions without `options` use Yes / No / I don't know.
 //
 // These are a starting point written for the senior project and need review by
@@ -9,6 +11,8 @@
 import type { FollowUpQuestion } from './content';
 
 const NONE = 'None of these';
+/** Area questions about an injury are asked only after Yes to the general injury question. */
+const AFTER_INJURY = { answer: { id: 'injury', in: ['Yes'] } };
 const INJURY_ONSET = ['After lifting, a strain or an injury', 'Suddenly, with no clear reason', 'Gradually'];
 
 export const BODY_AREA_QUESTIONS: Record<string, FollowUpQuestion[]> = {
@@ -37,8 +41,9 @@ export const BODY_AREA_QUESTIONS: Record<string, FollowUpQuestion[]> = {
     {
       id: 'head-injury',
       topic: 'Head',
-      question: 'Did you recently hit your head?',
-      summaryLabel: 'Recent head injury',
+      question: 'Did you hit your head?',
+      summaryLabel: 'Hit their head',
+      when: AFTER_INJURY,
     },
     {
       id: 'head-injury-signs',
@@ -160,7 +165,8 @@ export const BODY_AREA_QUESTIONS: Record<string, FollowUpQuestion[]> = {
       topic: 'Chest',
       question: 'Along with it, do you have any of these?',
       summaryLabel: 'Along with chest symptoms',
-      options: ['Sweating', 'Nausea', 'Shortness of breath', 'Feeling faint', NONE],
+      // Shortness of breath and fainting are asked in the general questions.
+      options: ['Sweating', 'Nausea', NONE],
       multiple: true,
       exclusive: NONE,
     },
@@ -290,12 +296,6 @@ export const BODY_AREA_QUESTIONS: Record<string, FollowUpQuestion[]> = {
       summaryLabel: 'Worse with deep breaths',
     },
     {
-      id: 'ub-chest',
-      topic: 'Upper back',
-      question: 'Do you also have chest pain or shortness of breath?',
-      summaryLabel: 'Chest pain or shortness of breath',
-    },
-    {
       id: 'ub-arms',
       topic: 'Upper back',
       question: 'Any numbness, tingling or weakness in your arms?',
@@ -381,18 +381,11 @@ export const BODY_AREA_QUESTIONS: Record<string, FollowUpQuestion[]> = {
       multiple: true,
     },
     {
-      id: 'ar-injury',
-      topic: 'Arms & hands',
-      question: 'Did you injure it?',
-      summaryLabel: 'Injury',
-      options: ['Yes', 'No'],
-    },
-    {
       id: 'ar-deformed',
       topic: 'Arms & hands',
       question: 'Does it look bent or out of place, or are you unable to move it?',
       summaryLabel: 'Looks out of place or can’t move',
-      when: { answer: { id: 'ar-injury', in: ['Yes'] } },
+      when: AFTER_INJURY,
     },
     {
       id: 'ar-swelling',
@@ -405,13 +398,6 @@ export const BODY_AREA_QUESTIONS: Record<string, FollowUpQuestion[]> = {
       topic: 'Arms & hands',
       question: 'Any numbness or tingling?',
       summaryLabel: 'Numbness or tingling',
-    },
-    {
-      id: 'ar-chest',
-      topic: 'Arms & hands',
-      question: 'Do you also have chest pain, pressure or shortness of breath?',
-      summaryLabel: 'Chest pain or shortness of breath',
-      when: { answer: { id: 'ar-side', in: ['Left', 'Both'] } },
     },
     {
       id: 'ar-move',
@@ -438,19 +424,12 @@ export const BODY_AREA_QUESTIONS: Record<string, FollowUpQuestion[]> = {
       multiple: true,
     },
     {
-      id: 'lg-injury',
-      topic: 'Legs & feet',
-      question: 'Did you injure it?',
-      summaryLabel: 'Injury',
-      options: ['Yes', 'No'],
-    },
-    {
       id: 'lg-weight',
       topic: 'Legs & feet',
       question: 'Can you put weight on it and take four steps?',
       summaryLabel: 'Can bear weight',
       options: ['Yes', 'No'],
-      when: { answer: { id: 'lg-injury', in: ['Yes'] } },
+      when: AFTER_INJURY,
     },
     {
       id: 'lg-swelling',
@@ -463,13 +442,6 @@ export const BODY_AREA_QUESTIONS: Record<string, FollowUpQuestion[]> = {
       topic: 'Legs & feet',
       question: 'Recently, have you had a long trip, surgery, or spent a lot of time in bed?',
       summaryLabel: 'Long trip, surgery or bed rest',
-      when: { answer: { id: 'lg-swelling', in: ['Yes'] } },
-    },
-    {
-      id: 'lg-breath',
-      topic: 'Legs & feet',
-      question: 'Are you short of breath, or do you have chest pain?',
-      summaryLabel: 'Short of breath or chest pain',
       when: { answer: { id: 'lg-swelling', in: ['Yes'] } },
     },
     {

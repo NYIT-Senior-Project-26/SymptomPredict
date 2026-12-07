@@ -7,7 +7,7 @@ import {
   DURATIONS,
   formatAnswer,
   getAllFollowUps,
-  getBodyArea,
+  getBodyAreas,
   HIGH_RISK_OPTIONS,
   SEVERITIES,
   TRENDS,
@@ -44,11 +44,11 @@ export function buildPatientProfile(profile: Profile): PatientProfile {
  */
 export function buildPredictInput(answers: IntakeAnswers, profile: Profile): SymptomInput {
   const complaint = answers.complaint.trim();
-  const area = getBodyArea(answers.bodyArea);
-  // The API needs at least one symptom: the chips, else the typed text, else the body area
-  // (someone may only tap an area on the body map and answer its questions).
-  const fallback = complaint || (area ? `Pain or discomfort: ${area.label}` : '');
-  const symptoms = answers.symptoms.length > 0 ? answers.symptoms : [fallback];
+  const areas = getBodyAreas(answers.bodyAreas);
+  // The API needs at least one symptom: the chips, else the typed text, else the body areas
+  // (someone may only tap areas on the body map and answer their questions).
+  const fallback = complaint ? [complaint] : areas.map((a) => `Pain or discomfort: ${a.label}`);
+  const symptoms = answers.symptoms.length > 0 ? answers.symptoms : fallback;
   const duration = DURATIONS.find((d) => d.id === answers.duration);
   const age = parseInt(profile.age, 10);
 
@@ -56,12 +56,13 @@ export function buildPredictInput(answers: IntakeAnswers, profile: Profile): Sym
   // The backend matches these to the ML model's symptoms; the full text also goes in notes.
   const followUpAnswers: Record<string, string[]> = {};
   if (complaint) notes.push(`In their words: ${complaint}`);
-  if (area) notes.push(`Body area: ${area.label}`);
+  if (areas.length > 0) notes.push(`Body areas: ${areas.map((a) => a.label).join(', ')}`);
   for (const q of getAllFollowUps(answers)) {
     const values = answerValues(answers.followUps[q.id]);
     if (values.length > 0) followUpAnswers[q.id] = values;
     const answer = formatAnswer(answers.followUps[q.id]);
-    if (answer) notes.push(`${q.question} ${answer}`);
+    // The topic tells apart questions that several body areas share ("What does it feel like?").
+    if (answer) notes.push(`${q.topic}: ${q.question} ${answer}`);
   }
   notes.push(`Severity: ${SEVERITIES.find((s) => s.id === answers.severity)?.label}`);
   const trend = TRENDS.find((t) => t.id === answers.trend);

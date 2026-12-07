@@ -46,6 +46,10 @@ SYMPTOM_KEYS: dict[str, list[str]] = {
 # (ids and options from frontend/src/intake/content.ts and bodyAreaQuestions.ts)
 ANSWER_KEYS: dict[str, dict[str, list[str]]] = {
     "fever": {"Yes": ["high_fever"]},
+    "warning-now": {
+        "Chest pain or pressure": ["chest_pain"],
+        "Shortness of breath": ["breathlessness"],
+    },
     "head-neck": {"Yes": ["stiff_neck"]},
     "head-vision": {
         "Blurred or double vision": ["blurred_and_distorted_vision"],
@@ -63,7 +67,6 @@ ANSWER_KEYS: dict[str, dict[str, list[str]]] = {
     "ch-with": {
         "Sweating": ["sweating"],
         "Nausea": ["nausea"],
-        "Shortness of breath": ["breathlessness"],
     },
     "ch-food": {"Yes": ["acidity"]},
     "ab-bowel": {
