@@ -7,9 +7,10 @@ import {
   DURATIONS,
   formatAnswer,
   getAllFollowUps,
-  getBodyArea,
+  getBodyAreas,
   getBodyMapQuestions,
   getFollowUps,
+  hasComplaint,
   SEVERITIES,
   TRENDS,
 } from '@/intake/content';
@@ -39,15 +40,22 @@ export default function Summary() {
   if (answers.symptoms.length > 0) {
     rows.push({ label: 'Symptoms', value: answers.symptoms.join(', '), edit: edit('/intake') });
   }
-  const area = getBodyArea(answers.bodyArea);
-  if (area) rows.push({ label: 'Body area', value: area.label, edit: edit('/intake/body-map') });
+  const areas = getBodyAreas(answers.bodyAreas);
+  if (areas.length > 0) {
+    rows.push({
+      label: areas.length === 1 ? 'Body area' : 'Body areas',
+      value: areas.map((a) => a.label).join(', '),
+      edit: edit('/intake/body-map'),
+    });
+  }
   // A changed answer can reveal a new conditional question, which shows as "Not answered" here.
   // Body-map questions are edited on the body map; the rest on their own 2.4 screen.
   const onBodyMap = new Set(getBodyMapQuestions(answers).map((q) => q.id));
   const onScreens = getFollowUps(answers).map((q) => q.id);
   getAllFollowUps(answers).forEach((q) => {
     rows.push({
-      label: q.summaryLabel,
+      // Several areas can share a label such as "Feels like", so say which one it is.
+      label: areas.length > 1 && onBodyMap.has(q.id) ? `${q.topic} · ${q.summaryLabel}` : q.summaryLabel,
       value: formatAnswer(answers.followUps[q.id]) || 'Not answered',
       edit: onBodyMap.has(q.id)
         ? edit('/intake/body-map')
@@ -72,7 +80,13 @@ export default function Summary() {
     <IntakeLayout
       step={3}
       gap={16}
-      footer={<IntakeFooter label="Analyze my symptoms" onPress={() => router.push('/intake/analyzing')} />}
+      footer={
+        <IntakeFooter
+          label="Analyze my symptoms"
+          disabled={!hasComplaint(answers)}
+          onPress={() => router.push('/intake/analyzing')}
+        />
+      }
     >
       <Title>Review your answers</Title>
       <Subtitle>Tap any item to edit before we analyze.</Subtitle>

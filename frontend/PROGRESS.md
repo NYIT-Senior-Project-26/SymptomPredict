@@ -201,7 +201,7 @@ Because of HIPAA, the team decided not to store user health information in a dat
 - **Red flags are only in Claude's prompt:** Claude is told to raise urgency for red flags. A stronger version would have the backend set a minimum urgency for certain answers (for example, blood in vomit → at least urgent care). This needs a clinical decision on which answers count.
 - **Chat tab:** it currently lets you choose between the diagnosis and medication chatbots. Should one of them be the tab itself?
 - **Tab headers:** History, Chat and Profile use a plain title header for now. They will be matched to their own frames when those screens are built.
-- **Follow-up questions need review:** the 64 body-area questions in [src/intake/bodyAreaQuestions.ts](src/intake/bodyAreaQuestions.ts) and the symptom questions in [src/intake/content.ts](src/intake/content.ts) were written as a starting point. Someone with clinical knowledge should review them, especially the warning-sign questions, before real use.
+- **Follow-up questions need review:** the general questions and the 59 body-area questions in [src/intake/bodyAreaQuestions.ts](src/intake/bodyAreaQuestions.ts) and the symptom questions in [src/intake/content.ts](src/intake/content.ts) were written as a starting point. Someone with clinical knowledge should review them, especially the warning-sign questions, before real use.
 - **Voice input:** the Speak button on 2.2 needs speech recognition, which doesn't work in Expo Go (it needs a development build).
 - **Screens that assume saved data:** Session History (4.3) and the Chronic Condition Tracker (4.7) were designed around stored data. Decide whether to drop them, or what they show when nothing is saved. Profile & Settings (4.8) can show and edit the in-memory profile ("Edit health profile" already reopens setup).
 - **Profile setup every launch:** answering five profile screens each time the app opens is a lot. Consider letting people skip setup, or making it optional from the Profile tab.
@@ -212,18 +212,18 @@ Because of HIPAA, the team decided not to store user health information in a dat
 Home → **2.2** chief complaint (text and/or symptom chips; "Pick a body area" opens **2.3**) → **2.4** one screen per follow-up question → **2.5** severity, duration, trend → **2.6** high-risk groups → **2.7** review → **2.8** analyzing → results.
 
 **Follow-up questions** are split between two places:
-1. **Bottom of the body map (2.3):** once an area is tapped, "Do you have a fever?" and that area's 8 questions from [src/intake/bodyAreaQuestions.ts](src/intake/bodyAreaQuestions.ts) (where exactly, what it feels like, how it started, related symptoms and warning signs) appear below the area's symptom chips. Continue stays disabled until they're all answered. This inline layout isn't in the Figma file.
-2. **Follow-up screens (2.4), one question each:** questions for the selected symptom chips, skipping any the body-area set already covers (`covers`). If the body map was skipped, "Do you have a fever?" is asked here instead. If there's nothing left to ask, the flow goes straight to severity (2.5).
+1. **Bottom of the body map (2.3):** several areas can be selected; tapping one again (or its pill) removes it, along with its answers and the symptoms picked for it there. Symptoms picked on 2.2, or also offered by another selected area, stay. The general questions are asked once: fever, "Right now, do you have any of these?" (chest pain, shortness of breath, fainting) and "Did this start after an injury?". Then each selected area lists its symptom chips and its questions (up to 8) from [src/intake/bodyAreaQuestions.ts](src/intake/bodyAreaQuestions.ts) (where exactly, what it feels like, how it started, related symptoms and warning signs). Continue stays disabled until they're all answered. This inline layout isn't in the Figma file.
+2. **Follow-up screens (2.4), one question each:** questions for the selected symptom chips, skipping any the body-area set already covers (`covers`). If the body map was skipped, the general questions are asked here instead. If there's nothing left to ask, the flow goes straight to severity (2.5).
 
 A question can:
 - **have its own options:** without `options`, it uses Yes / No / I don't know;
 - **allow several answers:** `multiple`, where an `exclusive` option such as "None of these" clears the others;
-- **be conditional:** `when.answer` shows it only after a particular earlier answer, for example "Is there blood in the vomit?" only after answering Yes to "Are you vomiting?". Each area has 1–3 conditional questions, so people usually see 5–7 of the 8.
+- **be conditional:** `when.answer` shows it only after a particular earlier answer, for example "Is there blood in the vomit?" only after answering Yes to "Are you vomiting?". Area questions about an injury (e.g. "Can you put weight on it?") appear only after Yes to the general injury question, so people usually see 4–7 per area.
 
 To add or change questions, edit the data files. The screens don't need changes.
 
 - **Editing from the review:** tapping a row on 2.7 opens that step with `?edit=1`. Its main button then returns to the review instead of moving forward.
-- **What `/predict` receives:** `symptoms` (the chips, or the typed text if no chips were picked), `follow_up_answers` (question id → selected options), `age`, `sex` and `duration_days`. Everything else (description, body area, the full follow-up questions and answers, severity, trend, high-risk groups, health profile) goes in `notes`. See [src/intake/request.ts](src/intake/request.ts) and [Symptom prediction](#symptom-prediction).
+- **What `/predict` receives:** `symptoms` (the chips, else the typed text, else one entry per body area), `follow_up_answers` (question id → selected options), `age`, `sex` and `duration_days`. Everything else (description, body areas, the full follow-up questions and answers, severity, trend, high-risk groups, health profile) goes in `notes`. See [src/intake/request.ts](src/intake/request.ts) and [Symptom prediction](#symptom-prediction).
 
 ## Symptom prediction
 

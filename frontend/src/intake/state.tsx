@@ -1,14 +1,17 @@
 import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 
 import { PredictionResult } from '@/api/client';
-import { DurationId, FollowUpAnswer, HighRiskId, Severity, Trend } from './content';
+import { DurationId, FollowUpAnswer, HighRiskId, Severity, toggleBodyArea, Trend } from './content';
 
 export interface IntakeAnswers {
   /** Free-text description from 2.2. */
   complaint: string;
   /** Symptoms picked from chips on 2.2 and 2.3. */
   symptoms: string[];
-  bodyArea: string | null;
+  /** The symptoms that were picked on 2.3; removed again when their body area is. */
+  bodyMapSymptoms: string[];
+  /** Ids of the areas picked on the body map (2.3), in the order picked. */
+  bodyAreas: string[];
   /** Follow-up answers keyed by question id. */
   followUps: Record<string, FollowUpAnswer>;
   severity: Severity;
@@ -21,7 +24,8 @@ export interface IntakeAnswers {
 const EMPTY_ANSWERS: IntakeAnswers = {
   complaint: '',
   symptoms: [],
-  bodyArea: null,
+  bodyMapSymptoms: [],
+  bodyAreas: [],
   followUps: {},
   severity: 'moderate',
   duration: null,
@@ -32,7 +36,9 @@ const EMPTY_ANSWERS: IntakeAnswers = {
 interface IntakeState {
   answers: IntakeAnswers;
   update: (patch: Partial<IntakeAnswers>) => void;
-  toggleSymptom: (symptom: string) => void;
+  /** Set `onBodyMap` when the chip is on 2.3. */
+  toggleSymptom: (symptom: string, onBodyMap?: boolean) => void;
+  toggleArea: (id: string) => void;
   /** Clears all answers and the previous result before a new check. */
   reset: () => void;
   result: PredictionResult | null;
@@ -50,14 +56,23 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
     setAnswers((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const toggleSymptom = useCallback((symptom: string) => {
-    setAnswers((prev) => ({
-      ...prev,
-      symptoms: prev.symptoms.includes(symptom)
-        ? prev.symptoms.filter((s) => s !== symptom)
-        : [...prev.symptoms, symptom],
-    }));
+  const toggleSymptom = useCallback((symptom: string, onBodyMap = false) => {
+    setAnswers((prev) =>
+      prev.symptoms.includes(symptom)
+        ? {
+            ...prev,
+            symptoms: prev.symptoms.filter((s) => s !== symptom),
+            bodyMapSymptoms: prev.bodyMapSymptoms.filter((s) => s !== symptom),
+          }
+        : {
+            ...prev,
+            symptoms: [...prev.symptoms, symptom],
+            bodyMapSymptoms: onBodyMap ? [...prev.bodyMapSymptoms, symptom] : prev.bodyMapSymptoms,
+          },
+    );
   }, []);
+
+  const toggleArea = useCallback((id: string) => setAnswers((prev) => toggleBodyArea(prev, id)), []);
 
   const reset = useCallback(() => {
     setAnswers(EMPTY_ANSWERS);
@@ -65,8 +80,8 @@ export function IntakeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ answers, update, toggleSymptom, reset, result, setResult }),
-    [answers, update, toggleSymptom, reset, result],
+    () => ({ answers, update, toggleSymptom, toggleArea, reset, result, setResult }),
+    [answers, update, toggleSymptom, toggleArea, reset, result],
   );
 
   return <IntakeContext.Provider value={value}>{children}</IntakeContext.Provider>;

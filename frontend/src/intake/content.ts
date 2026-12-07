@@ -83,8 +83,41 @@ export const BODY_AREAS: BodyArea[] = [
   },
 ];
 
-export function getBodyArea(id: string | null) {
-  return BODY_AREAS.find((a) => a.id === id) ?? null;
+/** The selected areas, in the order they were picked. */
+export function getBodyAreas(ids: string[]) {
+  return ids.flatMap((id) => BODY_AREAS.find((a) => a.id === id) ?? []);
+}
+
+interface BodyMapAnswers {
+  symptoms: string[];
+  bodyMapSymptoms: string[];
+  bodyAreas: string[];
+  followUps: Record<string, FollowUpAnswer>;
+}
+
+/**
+ * Selects an area, or removes it along with its answers and the symptoms picked for it
+ * on the body map. Symptoms picked on 2.2, or also offered by another selected area, stay.
+ */
+export function toggleBodyArea<T extends BodyMapAnswers>(answers: T, id: string): T {
+  if (!answers.bodyAreas.includes(id)) return { ...answers, bodyAreas: [...answers.bodyAreas, id] };
+
+  const bodyAreas = answers.bodyAreas.filter((a) => a !== id);
+  const stillOffered = getBodyAreas(bodyAreas).flatMap((a) => a.symptoms);
+  const removed = answers.bodyMapSymptoms.filter((s) => !stillOffered.includes(s));
+  const questionIds = (BODY_AREA_QUESTIONS[id] ?? []).map((q) => q.id);
+  return {
+    ...answers,
+    bodyAreas,
+    symptoms: answers.symptoms.filter((s) => !removed.includes(s)),
+    bodyMapSymptoms: answers.bodyMapSymptoms.filter((s) => !removed.includes(s)),
+    followUps: Object.fromEntries(Object.entries(answers.followUps).filter(([q]) => !questionIds.includes(q))),
+  };
+}
+
+/** Whether there is anything to analyze: typed text, a symptom or a body area. */
+export function hasComplaint(answers: { complaint: string; symptoms: string[]; bodyAreas: string[] }) {
+  return answers.complaint.trim().length > 0 || answers.symptoms.length > 0 || answers.bodyAreas.length > 0;
 }
 
 // ── Follow-up questions (2.4) ─────────────────────────────────────────────────
@@ -128,9 +161,28 @@ export function formatAnswer(answer: FollowUpAnswer | undefined) {
   return answerValues(answer).join(', ');
 }
 
-/** Always asked first. */
-const GENERAL: FollowUpQuestion[] = [
+/**
+ * Asked once, before any body-area or symptom question: on the body map (2.3) when an
+ * area is picked, otherwise on 2.4. They replace questions several areas used to repeat.
+ */
+export const GENERAL: FollowUpQuestion[] = [
   { id: 'fever', topic: 'General', question: 'Do you have a fever?', summaryLabel: 'Fever' },
+  {
+    id: 'warning-now',
+    topic: 'General',
+    question: 'Right now, do you have any of these?',
+    summaryLabel: 'Chest pain, breathing or fainting',
+    options: ['Chest pain or pressure', 'Shortness of breath', 'Fainted or nearly fainted', 'None of these'],
+    multiple: true,
+    exclusive: 'None of these',
+    covers: ['fainted'],
+  },
+  {
+    id: 'injury',
+    topic: 'General',
+    question: 'Did this start after an injury, a fall or an accident?',
+    summaryLabel: 'Started after an injury',
+  },
 ];
 
 /** Asked when a matching symptom chip is selected (on 2.2 or 2.3). */
@@ -189,7 +241,7 @@ const SYMPTOM_FOLLOW_UPS: FollowUpQuestion[] = [
 
 interface FollowUpContext {
   symptoms: string[];
-  bodyArea: string | null;
+  bodyAreas: string[];
   followUps: Record<string, FollowUpAnswer>;
 }
 
@@ -203,13 +255,18 @@ function applies(q: FollowUpQuestion, ctx: FollowUpContext) {
 // Conditional questions depend only on earlier ones, so changing an answer can add or
 // remove later questions but never shifts earlier ones.
 
+/** The questions that apply for one body area. */
+export function getAreaQuestions(areaId: string, ctx: FollowUpContext) {
+  return (BODY_AREA_QUESTIONS[areaId] ?? []).filter((q) => applies(q, ctx));
+}
+
 /**
  * Questions shown at the bottom of the body map (2.3) once an area is picked:
- * fever, then the area's questions. Empty when no area is picked.
+ * fever (once), then each area's questions. Empty when no area is picked.
  */
 export function getBodyMapQuestions(ctx: FollowUpContext) {
-  const area = (ctx.bodyArea && BODY_AREA_QUESTIONS[ctx.bodyArea]) || [];
-  return area.length > 0 ? [...GENERAL, ...area].filter((q) => applies(q, ctx)) : [];
+  const questions = ctx.bodyAreas.flatMap((id) => getAreaQuestions(id, ctx));
+  return questions.length > 0 ? [...GENERAL, ...questions] : [];
 }
 
 /**
@@ -218,7 +275,7 @@ export function getBodyMapQuestions(ctx: FollowUpContext) {
  */
 export function getFollowUps(ctx: FollowUpContext) {
   const onBodyMap = getBodyMapQuestions(ctx);
-  const covered = new Set(onBodyMap.flatMap((q) => q.covers ?? []));
+  const covered = new Set([...GENERAL, ...onBodyMap].flatMap((q) => q.covers ?? []));
   const symptomQuestions = SYMPTOM_FOLLOW_UPS.filter((q) => !covered.has(q.id) && applies(q, ctx));
   return [...(onBodyMap.length > 0 ? [] : GENERAL), ...symptomQuestions];
 }
