@@ -6,6 +6,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 
 import { PredictionResult } from '@/api/client';
+import { medicationLabel } from '@/chat/format';
 import { DURATIONS, formatAnswer, getAllFollowUps, SEVERITIES, TRENDS } from '@/intake/content';
 import { buildPredictInput, highRiskSummary } from '@/intake/request';
 import { IntakeAnswers } from '@/intake/state';
@@ -44,7 +45,8 @@ export function summaryContent(result: PredictionResult, answers: IntakeAnswers,
 
   const profileParts = [
     profile.allergies.length > 0 && `Allergies: ${profile.allergies.map((a) => `${a.name} (${a.category.toLowerCase()})`).join(', ')}`,
-    profile.medications.length > 0 && `Medications: ${profile.medications.join(', ')}`,
+    profile.medications.length > 0 &&
+      `Medications: ${profile.medications.map((m) => (m.details ? medicationLabel(m.details) : m.name)).join('; ')}`,
     profile.conditions.length > 0 && `Conditions: ${profile.conditions.join(', ')}`,
     profile.bloodPressure && `Blood pressure: ${profile.bloodPressure}`,
     profile.smoking && `Smoking: ${profile.smoking}`,

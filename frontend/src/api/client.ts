@@ -13,6 +13,22 @@ export interface SymptomInput {
   sex?: 'male' | 'female' | 'other';
   duration_days?: number;
   notes?: string;
+  profile?: PatientProfile;
+}
+
+/** The health profile as the backend's shared models (backend/shared/patient.py). */
+export interface PatientProfile {
+  blood_pressure?: 'high' | 'normal' | 'low' | 'not sure';
+  smoking_status?: 'never' | 'former' | 'current';
+  /** Complete entries, e.g. from the medication chat. */
+  medications: Medication[];
+  /** Typed during setup with no dose or frequency. */
+  medication_names: string[];
+  allergies: {
+    allergen: string;
+    category: 'medication' | 'food' | 'environmental' | 'insect' | 'latex' | 'other';
+  }[];
+  conditions: { name: string }[];
 }
 
 export interface Condition {
@@ -70,6 +86,8 @@ export interface PredictionResult {
   model_symptoms: string[];
   /** Reported symptoms the model never saw; Claude assessed them on its own. */
   unmatched_symptoms: string[];
+  /** Emergency rules that fired. When not empty, urgency is always "emergency". */
+  red_flags: RedFlagMatch[];
 }
 
 /** A place from Google Places (backend /providers/nearby). Fields may be missing. */

@@ -14,17 +14,14 @@ export function overallSeverity(ratings: number[]): 'mild' | 'moderate' | 'sever
   return 'mild';
 }
 
-/** "Lisinopril 10 mg, once daily" / "Ibuprofen, as needed (OTC)" */
-export function medicationLabel(m: Medication) {
-  const dose = m.dosage != null && m.unit ? ` ${m.dosage} ${m.unit}` : '';
-  const route = m.route !== 'oral' ? `, ${m.route}` : '';
-  const otc = m.prescribed ? '' : ' (OTC)';
-  return `${m.name}${dose}${route}, ${m.frequency}${otc}`;
+/** "10 mg, once daily" / "inhaled, as needed (OTC)" */
+export function medicationDetails(m: Medication) {
+  const parts = [m.dosage != null && m.unit ? `${m.dosage} ${m.unit}` : '', m.route !== 'oral' ? m.route : '', m.frequency];
+  return parts.filter(Boolean).join(', ') + (m.prescribed ? '' : ' (OTC)');
 }
 
-/** The profile's medication entries start with the drug name (see app/setup/medications.tsx). */
-export function sameMedication(entry: string, name: string) {
-  const a = entry.trim().toLowerCase();
-  const b = name.trim().toLowerCase();
-  return a === b || a.startsWith(`${b} `) || a.startsWith(`${b},`);
+/** "Lisinopril 10 mg, once daily" / "Ibuprofen, as needed (OTC)" */
+export function medicationLabel(m: Medication) {
+  const details = medicationDetails(m);
+  return m.dosage != null && m.unit ? `${m.name} ${details}` : `${m.name}, ${details}`;
 }

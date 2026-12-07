@@ -1,12 +1,11 @@
 import json
-from typing import TypeVar
-
 import anthropic
+from typing import TypeVar
 from pydantic import BaseModel
-
 from app.core.config import get_settings
 from app.prediction.ml_model import Ranking
 from app.schemas.prediction import PredictionResult, SymptomInput
+from triage.red_flags import RedFlagMatch
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -23,8 +22,15 @@ The input has these parts:
   If "available" is false, there is no ranking.
 - "unmatched_symptoms": reported symptoms the model never saw. They are just as
   real as the others and must be part of your assessment.
-- "notes": the patient's own words, follow-up answers, severity, duration,
-  high-risk groups and health profile.
+- "notes": the patient's own words, follow-up answers, severity, duration and
+  high-risk groups.
+- "health_profile": blood pressure, smoking, current medications, allergies and
+  ongoing conditions, or null if the patient skipped profile setup. Consider
+  whether a symptom could be a side effect of a listed medication, and whether
+  a condition (e.g. pregnancy, heart disease, a weakened immune system) changes
+  what is likely or how urgent it is.
+- "red_flags": emergency rules that fired on the reported symptoms. If this is
+  not empty, urgency is "emergency" no matter what else the input says.
 
 How to weigh them:
 1. Treat the model candidates as hints, not ground truth. The lower the coverage,
@@ -56,7 +62,7 @@ _settings = get_settings()
 _client = anthropic.AsyncAnthropic(api_key=_settings.anthropic_api_key or None)
 
 
-def build_user_content(data: SymptomInput, ranking: Ranking) -> dict:
+def build_user_content(data: SymptomInput, ranking: Ranking, red_flags: list[RedFlagMatch] = ()) -> dict:
     reported = len(ranking.matched) + len(ranking.unmatched)
     return {
         "reported_symptoms": data.symptoms,
@@ -73,6 +79,8 @@ def build_user_content(data: SymptomInput, ranking: Ranking) -> dict:
         "sex": data.sex,
         "duration_days": data.duration_days,
         "notes": data.notes,
+        "health_profile": data.profile.summary() if data.profile else None,
+        "red_flags": [{"name": f.name, "symptoms": f.matched_symptoms} for f in red_flags],
     }
 
 
@@ -99,5 +107,8 @@ async def structured_call(system: str, content: dict, schema: type[T]) -> T:
     return schema.model_validate_json(text)
 
 
-async def analyze_symptoms(data: SymptomInput, ranking: Ranking) -> PredictionResult:
-    return await structured_call(SYSTEM_PROMPT, build_user_content(data, ranking), PredictionResult)
+async def analyze_symptoms(
+    data: SymptomInput, ranking: Ranking, red_flags: list[RedFlagMatch] = ()
+) -> PredictionResult:
+    content = build_user_content(data, ranking, red_flags)
+    return await structured_call(SYSTEM_PROMPT, content, PredictionResult)

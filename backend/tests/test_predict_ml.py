@@ -53,7 +53,7 @@ def test_rank_with_only_unmatched_symptoms():
 def test_predict_returns_ranking_and_unmatched(monkeypatch):
     seen = {}
 
-    async def fake_claude(data, ranking):
+    async def fake_claude(data, ranking, red_flags=()):
         seen["ranking"] = ranking
         return PredictionResult(
             conditions=[
